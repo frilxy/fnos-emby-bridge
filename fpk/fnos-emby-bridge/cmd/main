@@ -1,5 +1,5 @@
 #!/bin/bash
-# 飞牛影视 Emby 桥接 —— 生命周期脚本
+# Emby Bridge —— 生命周期脚本
 # 依据飞牛 fnOS 应用规范：run-as=package、TRIM_* 目录、start/stop/status 语义。
 #
 # 目录划分（按飞牛规范：etc=配置、var=重启后保留的运行数据）：
@@ -130,7 +130,7 @@ start_process() {
 
     log_msg "Started, pid=${pid}"
     {
-        echo "飞牛影视 Emby 桥接 已启动。"
+        echo "Emby Bridge 已启动。"
         echo "后台管理: http://<NAS_IP>:${PORT}/admin"
         echo "账号: ${ADMIN_USER}   密码: ${ADMIN_PASS}"
         echo "（后台账号密码同样记录在 ${PASS_FILE}）"

@@ -13,7 +13,7 @@ const adminHTML = `<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" type="image/png" href="__ICON__">
-<title>飞牛影视 Emby 桥接 · 后台</title>
+<title>Emby Bridge · 后台</title>
 <style>
 :root{--glass-bg:rgba(255,255,255,.7);--glass-border:rgba(255,255,255,.8);--glass-shadow:0 8px 32px rgba(31,38,135,.08);--bg-primary:#f5f5f7;--bg-secondary:#fff;--text-primary:#1d1d1f;--text-secondary:#6e6e73;--text-tertiary:#8e8e93;--accent-blue:#0071e3;--accent-green:#34c759;--accent-red:#ff3b30;--input-bg:rgba(255,255,255,.9);--input-border:rgba(0,0,0,.08);--hover-bg:rgba(0,0,0,.03);--log-bg:rgba(245,245,247,.9);--orb-1:rgba(0,113,227,.12);--orb-2:rgba(175,82,222,.1);--orb-3:rgba(52,199,89,.08)}
 [data-theme=dark]{--glass-bg:rgba(40,40,42,.7);--glass-border:rgba(255,255,255,.1);--glass-shadow:0 8px 32px rgba(0,0,0,.3);--bg-primary:#000;--bg-secondary:#1c1c1e;--text-primary:#f5f5f7;--text-secondary:#aeaeb2;--text-tertiary:#8e8e93;--accent-blue:#0a84ff;--accent-green:#30d158;--accent-red:#ff453a;--input-bg:rgba(58,58,60,.8);--input-border:rgba(255,255,255,.12);--hover-bg:rgba(255,255,255,.05);--log-bg:rgba(58,58,60,.8);--orb-1:rgba(10,132,255,.18);--orb-2:rgba(191,90,242,.15);--orb-3:rgba(48,209,88,.12)}
@@ -28,7 +28,7 @@ const adminHTML = `<!doctype html>
 <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
 <div id="loginView" class="wrap hidden">
 <div class="panel auth-card">
-<div class="auth-brand"><div class="brand-icon"><img src="__ICON__" alt="飞牛影视 Emby 桥接"></div><h1>飞牛影视 Emby 桥接</h1><p>访问桥接配置与媒体库设置</p></div>
+<div class="auth-brand"><div class="brand-icon"><img src="__ICON__" alt="Emby Bridge"></div><h1>Emby Bridge</h1><p>访问桥接配置与媒体库设置</p></div>
 <form class="auth-form" id="loginForm">
 <div class="field"><label>账号</label><input id="authUser" autocomplete="username" placeholder="admin"></div>
 <div class="field"><label>密码</label><input id="authPass" type="password" autocomplete="current-password" placeholder="请输入密码"></div>
@@ -39,7 +39,7 @@ const adminHTML = `<!doctype html>
 </div>
 <div id="adminView" class="wrap hidden">
 <div class="top-nav">
-<div class="brand"><div class="brand-icon"><img src="__ICON__" alt="飞牛影视 Emby 桥接"></div><div class="brand-text"><h1>飞牛影视 Emby 桥接</h1><div class="subtitle">连接配置 · 媒体库美化 · 保存即时生效</div></div></div>
+<div class="brand"><div class="brand-icon"><img src="__ICON__" alt="Emby Bridge"></div><div class="brand-text"><h1>Emby Bridge</h1><div class="subtitle">连接配置 · 媒体库美化 · 保存即时生效</div></div></div>
 <div class="nav-actions"><span id="connState" class="status"></span><button class="theme-toggle" id="themeToggle" title="切换主题"><svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></svg></button></div>
 </div>
 <div class="panel">

@@ -72,7 +72,7 @@ func main() {
 	adminPass := os.Getenv("ADMIN_PASS")
 	if adminPass == "" {
 		log.Fatal("未设置后台密码。请通过环境变量 ADMIN_PASS 指定，" +
-			"或在飞牛「应用中心 → 飞牛影视 Emby 桥接 → 配置」里设置后台管理密码" +
+			"或在飞牛「应用中心 → Emby Bridge → 配置」里设置后台管理密码" +
 			"（用 .fpk 安装的由安装向导写入）。")
 	}
 	store.SetAdminCredentials(adminUser, adminPass)
@@ -220,7 +220,7 @@ func main() {
 		_ = srv.Shutdown(shutdownCtx)
 	}()
 
-	log.Printf("FNOS-EFBy-Bridge 启动，监听 :%s，飞牛 base=%s", port, base)
+	log.Printf("Emby Bridge 启动，监听 :%s，飞牛 base=%s", port, base)
 	if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 		log.Fatalf("服务启动失败：%v", err)
 	}

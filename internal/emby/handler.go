@@ -823,7 +823,7 @@ func (h *Handler) handleRoot(w http.ResponseWriter, r *http.Request) {
 		"ServerId":     h.ServerID,
 		"ServerName":   h.ServerName,
 		"Version":      "4.9.0.0",
-		"ProductName":  "FNOS-EFBy-Bridge",
+		"ProductName":  "Emby Bridge",
 		"Id":           h.ServerID,
 	})
 }
@@ -832,7 +832,7 @@ func (h *Handler) handleSystemInfo(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ServerName":                   h.ServerName,
 		"Version":                      "4.9.0.0",
-		"ProductName":                  "FNOS-EFBy-Bridge",
+		"ProductName":                  "Emby Bridge",
 		"Id":                           h.ServerID,
 		"IsAdminUser":                  true,
 		"OperatingSystem":              "fnOS",
@@ -860,7 +860,7 @@ func (h *Handler) handleSystemInfoPublic(w http.ResponseWriter, r *http.Request)
 		"LocalAddress":           hostOnly(r.Host),
 		"ServerName":             h.ServerName,
 		"Version":                "4.9.0.0",
-		"ProductName":            "FNOS-EFBy-Bridge",
+		"ProductName":            "Emby Bridge",
 		"OperatingSystem":        "fnOS",
 		"Id":                     h.ServerID,
 		"StartupWizardCompleted": true,
