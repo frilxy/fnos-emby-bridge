@@ -203,6 +203,7 @@ func (h *Handler) Routes() *http.ServeMux {
 	mux.HandleFunc("POST /Users/{uid}/Search/Hints", h.handleSearchHints)
 
 	mux.HandleFunc("GET /Items/{id}", h.handleItemByID)
+	mux.HandleFunc("GET /Items/{id}/Download", h.handleDownload)
 	// 详情页（UserLibraryService 标准路径）：Yamby 点开剧/季/集详情走
 	// /Users/{uid}/Items/{id}，未注册会落兜底返回空列表 → 详情页空白
 	mux.HandleFunc("GET /Users/{uid}/Items/{id}", h.handleItemByID)
@@ -430,7 +431,7 @@ var routeSegmentCase = map[string]string{
 	"views": "Views", "items": "Items", "latest": "Latest", "resume": "Resume",
 	"shows": "Shows", "seasons": "Seasons", "episodes": "Episodes", "nextup": "NextUp",
 	"videos": "Videos", "stream": "Stream", "playbackinfo": "PlaybackInfo",
-	"playback": "Playback", "progress": "Progress",
+	"playback": "Playback", "progress": "Progress", "download": "Download",
 	"sessions": "Sessions", "playing": "Playing", "stopped": "Stopped",
 	"branding": "Branding", "configuration": "Configuration", "icon": "Icon",
 	"displaypreferences": "DisplayPreferences", "intros": "Intros",
@@ -1498,6 +1499,7 @@ func userPolicy(name string) map[string]any {
 		"IsAdministrator":                     isAdminUser(name),
 		"EnableAllFolders":                    true,
 		"EnableContentDeletion":               false,
+		"EnableContentDownloading":            true,
 		"EnableRemoteAccess":                  true,
 		"EnableLiveTvAccess":                  false,
 		"EnableMediaPlayback":                 true,
@@ -5214,7 +5216,7 @@ func toEmbyItemFromPlayInfo(info *fn.PlayInfo, h *Handler) map[string]any {
 		"PremiereDate":      nullableDate(normalizeEmbyDate(info.Item.AirDate)),
 		"ProductionYear":    yearOf(info.Item.AirDate),
 		// kotlinx.serialization 强类型补齐（同 toEmbyItemWithSeries 的说明）
-		"CanDownload":         false,
+		"CanDownload":         info.Item.CanPlay != 0 && downloadableVideo(firstNonEmpty(info.Type, info.Item.Type), ""),
 		"OriginalTitle":       displayName(info),
 		"OfficialRating":      "",
 		"CriticRating":        0,
@@ -5388,7 +5390,7 @@ func toEmbyItemWithSeries(r *http.Request, m fn.MediaItem, seriesID string, h *H
 	// 非空无默认值属性，响应缺失即 MissingFieldException → 详情页静默崩
 	// （表现：请求全 200 但页面不渲染、无后续请求——「点进剧集进不去」）。
 	// 全部给安全空值（官方对无数据场景也返回 ""/0/[]）。
-	item["CanDownload"] = false
+	item["CanDownload"] = m.CanPlay != 0 && downloadableVideo(m.Type, m.FileName)
 	item["OriginalTitle"] = firstNonEmpty(m.OriginalTitle, name)
 	item["OfficialRating"] = strings.TrimSpace(string(m.ContentRatings))
 	item["CriticRating"] = 0
