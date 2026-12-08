@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strings"
@@ -1010,6 +1011,26 @@ type DirectLinkInfo struct {
 // RangeMedia 直接 GET /v/api/v1/media/range/{mediaGuid}?direct_link_quality_index=1，
 // 带 authx 签名（真机验证：不带 authx 会被反代兜底成 SPA HTML），透传 Range 头。
 func (c *Client) RangeMedia(ctx context.Context, mediaGuid string, rangeHdr string) (http.Header, int, io.ReadCloser, error) {
+	return c.rangeMedia(ctx, mediaGuid, rangeHdr, false)
+}
+
+// DownloadMedia requests the original bytes with a header deadline but no total download deadline.
+func (c *Client) DownloadMedia(ctx context.Context, mediaGuid, rangeHdr string) (http.Header, int, io.ReadCloser, error) {
+	return c.rangeMedia(ctx, mediaGuid, rangeHdr, true)
+}
+
+var downloadHTTP = &http.Client{
+	Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment, ResponseHeaderTimeout: 30 * time.Second,
+		TLSHandshakeTimeout: 10 * time.Second, IdleConnTimeout: 90 * time.Second,
+		DialContext:        (&net.Dialer{Timeout: 30 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
+		DisableCompression: true,
+	},
+	// Only accept the byte response from the configured flybook media endpoint.
+	CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+}
+
+func (c *Client) rangeMedia(ctx context.Context, mediaGuid, rangeHdr string, download bool) (http.Header, int, io.ReadCloser, error) {
 	path := "/v/api/v1/media/range/" + mediaGuid
 	url := c.BaseURL + path + "?direct_link_quality_index=1"
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -1025,9 +1046,16 @@ func (c *Client) RangeMedia(ctx context.Context, mediaGuid string, rangeHdr stri
 	if rangeHdr != "" {
 		req.Header.Set("Range", rangeHdr)
 	}
-	resp, err := c.http.Do(req)
+	httpClient := c.http
+	if download {
+		httpClient = downloadHTTP
+	}
+	resp, err := httpClient.Do(req)
 	if err != nil {
 		return nil, 0, nil, fmt.Errorf("range do: %w", err)
+	}
+	if download && resp.StatusCode == http.StatusRequestedRangeNotSatisfiable {
+		return resp.Header, resp.StatusCode, resp.Body, nil
 	}
 	// 200 完整或 206 部分合法；其余（如 302→SPA HTML）视为失败
 	if resp.StatusCode != http.StatusOK && resp.StatusCode != http.StatusPartialContent {

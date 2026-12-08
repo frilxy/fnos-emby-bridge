@@ -27,6 +27,7 @@ import (
 	mrand "math/rand"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -203,6 +204,7 @@ func (h *Handler) Routes() *http.ServeMux {
 	mux.HandleFunc("POST /Users/{uid}/Search/Hints", h.handleSearchHints)
 
 	mux.HandleFunc("GET /Items/{id}", h.handleItemByID)
+	mux.HandleFunc("GET /Items/{id}/Download", h.handleDownload)
 	// 详情页（UserLibraryService 标准路径）：Yamby 点开剧/季/集详情走
 	// /Users/{uid}/Items/{id}，未注册会落兜底返回空列表 → 详情页空白
 	mux.HandleFunc("GET /Users/{uid}/Items/{id}", h.handleItemByID)
@@ -430,7 +432,7 @@ var routeSegmentCase = map[string]string{
 	"views": "Views", "items": "Items", "latest": "Latest", "resume": "Resume",
 	"shows": "Shows", "seasons": "Seasons", "episodes": "Episodes", "nextup": "NextUp",
 	"videos": "Videos", "stream": "Stream", "playbackinfo": "PlaybackInfo",
-	"playback": "Playback", "progress": "Progress",
+	"playback": "Playback", "progress": "Progress", "download": "Download",
 	"sessions": "Sessions", "playing": "Playing", "stopped": "Stopped",
 	"branding": "Branding", "configuration": "Configuration", "icon": "Icon",
 	"displaypreferences": "DisplayPreferences", "intros": "Intros",
@@ -519,6 +521,18 @@ func recentRequests() []string {
 	return out
 }
 
+func redactAuthQuery(raw string) string {
+	parts := strings.Split(raw, "&")
+	for i, part := range parts {
+		key, _, _ := strings.Cut(part, "=")
+		decoded, err := url.QueryUnescape(key)
+		if err == nil && (strings.EqualFold(decoded, "api_key") || strings.EqualFold(decoded, "X-Emby-Token")) {
+			parts[i] = key + "=***"
+		}
+	}
+	return strings.Join(parts, "&")
+}
+
 func logRequests(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		rw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
@@ -528,19 +542,15 @@ func logRequests(next http.Handler) http.Handler {
 		// 否则这类"路径拼接错"的问题在日志里会被抹掉、无从排查。
 		origPath := r.URL.Path
 		next.ServeHTTP(rw, r)
-		q := r.URL.RawQuery
-		if i := strings.Index(q, "api_key="); i >= 0 {
-			if j := strings.IndexByte(q[i:], '&'); j >= 0 {
-				q = q[:i] + "api_key=***&" + q[i+j+1:]
-			} else {
-				q = q[:i] + "api_key=***"
-			}
-		}
+		q := redactAuthQuery(r.URL.RawQuery)
 		if len(q) > 400 {
 			q = q[:400] + "..."
 		}
 		// 排障期顺带记录客户端标识（X-Emby-Authorization 里 Client/Device）
 		cl := r.Header.Get("X-Emby-Authorization")
+		if strings.Contains(strings.ToLower(cl), "token") {
+			cl = ""
+		}
 		if cl != "" {
 			if i := strings.IndexByte(cl, ','); i > 0 {
 				cl = cl[:i]
@@ -689,7 +699,8 @@ func (h *Handler) apiKey(r *http.Request) string {
 			}
 		}
 	}
-	return r.URL.Query().Get("api_key")
+	q := r.URL.Query()
+	return firstNonEmpty(strings.TrimSpace(queryGet(q, "api_key")), strings.TrimSpace(queryGet(q, "X-Emby-Token")))
 }
 
 // validClient 校验请求是否带有效 token（AllowAnonymous 时兼容旧行为）。
@@ -1498,6 +1509,7 @@ func userPolicy(name string) map[string]any {
 		"IsAdministrator":                     isAdminUser(name),
 		"EnableAllFolders":                    true,
 		"EnableContentDeletion":               false,
+		"EnableContentDownloading":            true,
 		"EnableRemoteAccess":                  true,
 		"EnableLiveTvAccess":                  false,
 		"EnableMediaPlayback":                 true,
@@ -5214,7 +5226,7 @@ func toEmbyItemFromPlayInfo(info *fn.PlayInfo, h *Handler) map[string]any {
 		"PremiereDate":      nullableDate(normalizeEmbyDate(info.Item.AirDate)),
 		"ProductionYear":    yearOf(info.Item.AirDate),
 		// kotlinx.serialization 强类型补齐（同 toEmbyItemWithSeries 的说明）
-		"CanDownload":         false,
+		"CanDownload":         info.Item.CanPlay != 0 && downloadableVideo(firstNonEmpty(info.Type, info.Item.Type), ""),
 		"OriginalTitle":       displayName(info),
 		"OfficialRating":      "",
 		"CriticRating":        0,
@@ -5388,7 +5400,7 @@ func toEmbyItemWithSeries(r *http.Request, m fn.MediaItem, seriesID string, h *H
 	// 非空无默认值属性，响应缺失即 MissingFieldException → 详情页静默崩
 	// （表现：请求全 200 但页面不渲染、无后续请求——「点进剧集进不去」）。
 	// 全部给安全空值（官方对无数据场景也返回 ""/0/[]）。
-	item["CanDownload"] = false
+	item["CanDownload"] = m.PlayError == "" && downloadableVideo(m.Type, m.FileName)
 	item["OriginalTitle"] = firstNonEmpty(m.OriginalTitle, name)
 	item["OfficialRating"] = strings.TrimSpace(string(m.ContentRatings))
 	item["CriticRating"] = 0
