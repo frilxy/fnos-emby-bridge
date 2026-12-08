@@ -17,6 +17,9 @@ import (
 
 func TestDownloadVideo(t *testing.T) {
 	bridge, token := newV11Bridge(t)
+	// Some flybook list/detail payloads omit can_play even though a stream file exists.
+	mock.SetItemField("fv_001", "can_play", 0)
+	t.Cleanup(func() { mock.SetItemField("fv_001", "can_play", 1) })
 	for id, want := range map[string]bool{"fv_001": true, "lib_001": false} {
 		var item struct{ CanDownload bool }
 		if err := json.Unmarshal(getWithToken(t, bridge.URL+"/Items/"+id, token), &item); err != nil || item.CanDownload != want {
@@ -30,6 +33,8 @@ func TestDownloadVideo(t *testing.T) {
 	}{
 		{"unauthenticated", "GET", "fv_001/Download", "", "", 401, -1, ""},
 		{"full download", "GET", "fv_001/download", token, "", 200, 4096, ""},
+		{"Yamby query token", "GET", "fv_001/Download?mediaSourceId=md_fv_001", token, "bytes=0-9", 206, 10, "bytes 0-9/4096"},
+		{"invalid query token", "GET", "fv_001/Download?X-Emby-Token=invalid", "", "", 401, -1, ""},
 		{"resume", "GET", "fv_001/Download", token, "bytes=100-199", 206, 100, "bytes 100-199/4096"},
 		{"version", "GET", "fv_001/Download?MediaSourceId=md_fv_001", token, "", 200, 4096, ""},
 		{"head", "HEAD", "fv_001/Download", token, "", 200, 0, ""},
@@ -41,9 +46,13 @@ func TestDownloadVideo(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			req, _ := http.NewRequest(tc.method, bridge.URL+"/emby/items/"+tc.endpoint, nil)
-			if tc.name == "full download" {
+			if tc.name == "full download" || tc.name == "Yamby query token" {
 				q := req.URL.Query()
-				q.Set("api_key", tc.token)
+				key := "api_key"
+				if tc.name == "Yamby query token" {
+					key = "X-Emby-Token"
+				}
+				q.Set(key, tc.token)
 				req.URL.RawQuery = q.Encode()
 			} else if tc.token != "" {
 				req.Header.Set("X-Emby-Token", tc.token)
@@ -81,6 +90,10 @@ func TestDownloadVideo(t *testing.T) {
 				t.Fatalf("download starts with %d, want original byte 100", data[0])
 			}
 		})
+	}
+	logs := string(getWithToken(t, bridge.URL+"/debug/requests", token))
+	if strings.Contains(logs, token) || !strings.Contains(logs, "X-Emby-Token=***") {
+		t.Fatal("download query token was not redacted")
 	}
 }
 

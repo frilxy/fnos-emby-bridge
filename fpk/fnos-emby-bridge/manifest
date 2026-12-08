@@ -1,5 +1,5 @@
 appname               = fnos-emby-bridge
-version               = 1.2.0
+version               = 1.2.1
 display_name          = 飞牛影视 Emby 桥接
 desc                  = 把飞牛影视（fnOS）媒体库以 Emby 协议暴露出来，供 Infuse、VidHub、Yamby、小幻影视、爆米花等第三方客户端直接连接与播放。社区维护版，已修复一批客户端兼容问题。不做转码，播放取决于客户端解码能力。
 platform              = x86
@@ -11,4 +11,4 @@ desktop_uidir         = ui
 desktop_applaunchname = fnos-emby-bridge.Application
 service_port          = 8096
 ctl_stop              = true
-changelog             = 1.2.0：新增 Emby 视频下载，支持下载 NAS 本地视频原文件、中文文件名及 Range 断点续传。
+changelog             = 1.2.1：修复 Yamby 下载 401，兼容 URL 中的令牌并对日志脱敏；不因条目缺少可播放标记而隐藏本地视频下载入口。

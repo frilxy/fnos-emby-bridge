@@ -32,7 +32,7 @@ func (h *Handler) handleDownload(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	if !downloadableVideo(firstNonEmpty(info.Type, info.Item.Type), "") || info.Item.CanPlay == 0 {
+	if !downloadableVideo(firstNonEmpty(info.Type, info.Item.Type), "") {
 		http.Error(w, "No downloadable video", http.StatusNotFound)
 		return
 	}
@@ -40,17 +40,23 @@ func (h *Handler) handleDownload(w http.ResponseWriter, r *http.Request) {
 	// A client may choose a version, but it must belong to this item and be playable.
 	version := queryGet(r.URL.Query(), "MediaSourceId")
 	var filename string
-	if version != "" && version != id && version != guid {
+	if info.Item.CanPlay == 0 || version != "" && version != id && version != guid {
+		wanted := guid
+		if version != "" && version != id {
+			wanted = version
+		}
+		matched := false
 		files, err := h.streamList(ctx, client, id)
 		if err == nil && files != nil {
 			for _, file := range files.Files {
-				if file.Guid == version && file.CanPlay != 0 {
+				if file.Guid == wanted && file.CanPlay != 0 {
+					matched = true
 					guid, filename = file.Guid, firstNonEmpty(file.FileName, file.Path)
 					break
 				}
 			}
 		}
-		if guid != version {
+		if !matched {
 			http.NotFound(w, r)
 			return
 		}
@@ -66,7 +72,7 @@ func (h *Handler) handleDownload(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Download requires a local NAS video", http.StatusNotFound)
 		return
 	}
-	filename = firstNonEmpty(stream.FileStream.FileName, filename, stream.FileStream.Path)
+	filename = firstNonEmpty(stream.FileStream.FileName, stream.FileStream.Path, filename)
 	rng := r.Header.Get("Range")
 	upRange := rng
 	if r.Method == http.MethodHead {
