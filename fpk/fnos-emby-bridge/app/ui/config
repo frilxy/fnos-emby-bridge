@@ -1,7 +1,7 @@
 {
     ".url": {
         "fnos-emby-bridge.Application": {
-            "title": "飞牛影视 Emby 桥接",
+            "title": "Emby Bridge",
             "icon": "images/icon_{0}.png",
             "type": "iframe",
             "protocol": "http",
